@@ -20,6 +20,7 @@ if os.path.isdir(os.path.join(_repo_root, "src", "helio_api")):
 
 from helio_api import (  # noqa: E402
     HAS_MATPLOTLIB,
+    HEATED_CHAMBER_ADVICE,
     HelioClient,
     build_optimization_settings,
     check_user_quota,
@@ -37,6 +38,7 @@ from helio_api import (  # noqa: E402
     get_layer_count,
     get_print_priority_options,
     get_recent_runs,
+    has_heated_chamber,
     list_materials,
     list_printers,
     load_mesh_csv,
@@ -159,7 +161,7 @@ def format_temp_display(value):
 # =============================================================================
 
 
-def _prompt_temperatures():
+def _prompt_temperatures(ask_chamber=True):
     """Prompt for optional chamber and bed temperature overrides.
 
     These are optional -- if skipped, Helio will auto-calculate temperature
@@ -170,9 +172,13 @@ def _prompt_temperatures():
     """
     print("\n  Temperature overrides (optional):")
     print("  If skipped, Helio will auto-calculate from the G-code.\n")
-    chamber_temp = input_optional_float(
-        "Chamber temp override in C, auto-calculated if skipped"
-    )
+    chamber_temp = None
+    if ask_chamber:
+        chamber_temp = input_optional_float(
+            "Chamber temp override in C, auto-calculated if skipped"
+        )
+    else:
+        print(f"  {HEATED_CHAMBER_ADVICE}\n")
     bed_temp = input_optional_float(
         "Bed temp override in C, auto-calculated if skipped"
     )
@@ -390,7 +396,9 @@ def _execute_optimization(client, gcode_id, material_id, file_path):
         client, gcode_id
     )
 
-    chamber_temp, bed_temp = _prompt_temperatures()
+    chamber_temp, bed_temp = _prompt_temperatures(
+        ask_chamber=not has_heated_chamber(client, gcode_id)
+    )
     dp_per_elem, len_mult = _prompt_thermal_history_resolution()
 
     sim_settings = compute_simulation_settings(

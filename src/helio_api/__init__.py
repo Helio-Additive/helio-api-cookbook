@@ -48,10 +48,12 @@ from helio_api.element import (
     print_element_info,
 )
 from helio_api.optimize import (
+    HEATED_CHAMBER_ADVICE,
     build_optimization_settings,
     convert_speed_mm_to_m,
     convert_volumetric_mm3_to_m3,
     create_optimization,
+    has_heated_chamber,
     poll_optimization,
     run_optimization,
 )
@@ -94,6 +96,8 @@ __all__ = [
     "poll_simulation",
     "run_simulation",
     # Optimize
+    "HEATED_CHAMBER_ADVICE",
+    "has_heated_chamber",
     "convert_speed_mm_to_m",
     "convert_volumetric_mm3_to_m3",
     "build_optimization_settings",

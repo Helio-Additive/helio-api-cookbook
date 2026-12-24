@@ -19,4 +19,5 @@ with standard G-code from any FDM slicer.
 - Creality Print may use different G-code flavor settings; the Helio API
   handles standard G-code commands regardless.
 - Temperature defaults may vary; use the optional chamber/bed temp overrides
-  if needed.
+  if needed. For optimizations on printers with a heated chamber, set the
+  chamber temperature in the filament profile and slice again instead.

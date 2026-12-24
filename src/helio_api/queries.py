@@ -122,6 +122,14 @@ query Optimization($id: ID!) {
 }
 """
 
+QUERY_GCODE_PRINTER = """
+query GcodePrinter($id: ID!) {
+  gcodeV2(id: $id) {
+    printer { heatedChamber }
+  }
+}
+"""
+
 QUERY_PRINTERS = """
 query GetPrinters($page: Int) {
   printers(page: $page, pageSize: 20) {

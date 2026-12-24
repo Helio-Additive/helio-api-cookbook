@@ -1,5 +1,22 @@
 """Smoke tests for module imports and pure functions."""
 
+import pytest
+
+
+class FakeClient:
+    """Answers the heated chamber lookup and records the mutations sent."""
+
+    def __init__(self, heated_chamber):
+        self.heated_chamber = heated_chamber
+        self.sent = []
+
+    def query(self, query, variables=None):
+        if "heatedChamber" in query:
+            return {"gcodeV2": {"printer": {"heatedChamber": self.heated_chamber}}}, None, ""
+        self.sent.append(variables["input"])
+        created = {"id": "run-1", "name": "run"}
+        return {"createOptimizationV2": created, "createSimulationV2": created}, None, ""
+
 
 def test_import_helio_api():
     """Top-level package imports successfully."""
@@ -108,3 +125,67 @@ def test_api_url_constants():
 
     assert "api.helioadditive.com" in API_URL_GLOBAL
     assert "api.helioam.cn" in API_URL_CHINA
+
+
+def test_optimize_refuses_chamber_temp_for_heated_chamber():
+    """A heated chamber gets its temperature from the filament profile."""
+    from helio_api import compute_simulation_settings, create_optimization
+
+    client = FakeClient(heated_chamber=True)
+    with pytest.raises(ValueError, match="filament profile and slice again"):
+        create_optimization(client, "g", compute_simulation_settings(chamber_temp=40))
+    assert client.sent == []
+
+    # Without a chamber temperature the optimization goes through.
+    create_optimization(client, "g", compute_simulation_settings())
+    assert "stabilizedAirTemperature" not in client.sent[0]["simulationSettings"]
+
+
+@pytest.mark.parametrize("heated_chamber", [False, None])
+def test_optimize_accepts_chamber_temp_otherwise(heated_chamber):
+    """Not heated and unknown printers keep accepting a chamber temperature."""
+    from helio_api import compute_simulation_settings, create_optimization
+
+    client = FakeClient(heated_chamber)
+    settings = compute_simulation_settings(chamber_temp=40)
+    create_optimization(client, "g", settings)
+    assert client.sent[0]["simulationSettings"] == settings
+
+
+def test_optimize_accepts_chamber_temp_when_lookup_fails():
+    """A failed heated chamber lookup counts as unknown."""
+    from helio_api import has_heated_chamber
+
+    class FailingClient:
+        def query(self, query, variables=None):
+            return None, ["Network error"], ""
+
+    assert has_heated_chamber(FailingClient(), "g") is None
+
+
+def test_simulate_accepts_chamber_temp_for_heated_chamber():
+    """Simulations accept a chamber temperature on every printer."""
+    from helio_api import compute_simulation_settings, create_simulation
+
+    client = FakeClient(heated_chamber=True)
+    settings = compute_simulation_settings(chamber_temp=40)
+    create_simulation(client, "g", settings)
+    assert client.sent[0]["simulationSettings"] == settings
+
+
+@pytest.mark.parametrize("cli", ["basic_cli", "interactive_cli"])
+def test_cli_skips_chamber_prompt_when_refused(cli, monkeypatch, capsys):
+    """The CLIs ask only for the bed temperature when a chamber value is refused."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).parents[1] / "examples" / f"{cli}.py"
+    spec = importlib.util.spec_from_file_location(cli, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    prompts = []
+    monkeypatch.setattr("builtins.input", lambda p: prompts.append(p) or "60")
+    assert module._prompt_temperatures(ask_chamber=False) == (None, 60.0)
+    assert len(prompts) == 1 and "Bed" in prompts[0]
+    assert "slice again" in capsys.readouterr().out
