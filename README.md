@@ -147,7 +147,10 @@ sim_id, result, thermal_url = run_simulation(client, gcode_id)
 # Optimize with custom settings
 from helio_api import build_optimization_settings, compute_simulation_settings, run_optimization
 
-sim_settings = compute_simulation_settings(chamber_temp=35, bed_temp=60)
+# Chamber temperature: Helio uses the value in the file, or estimates it from the bed
+# temperature. Pass chamber_temp only for printers without a heated chamber. For other
+# printers, set it in the filament profile and slice again.
+sim_settings = compute_simulation_settings()
 opt_settings = build_optimization_settings(
     print_priority="QUALITY",
     min_velocity_mm=20,

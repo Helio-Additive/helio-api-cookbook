@@ -28,7 +28,8 @@ def compute_simulation_settings(
     """Compute temperature simulation settings.
 
     Args:
-        chamber_temp: Chamber temperature in Celsius (optional).
+        chamber_temp: Chamber temperature in Celsius (optional). Optimizations
+            refuse it for printers that heat their chamber.
         bed_temp: Bed temperature in Celsius (optional).
         temp_history_datapoints_per_element: Number of datapoints per element
             in exported thermal history (optional, enterprise feature).

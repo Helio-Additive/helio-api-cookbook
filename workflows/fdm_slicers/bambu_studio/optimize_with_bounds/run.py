@@ -49,7 +49,6 @@ def main():
     # To override thermal history resolution (enterprise feature), pass the
     # overrides to compute_simulation_settings:
     #   sim_settings = compute_simulation_settings(
-    #       chamber_temp=35, bed_temp=60,
     #       temp_history_datapoints_per_element=1000,
     #       temp_history_length_multiplier=10,
     #   )
@@ -59,7 +58,11 @@ def main():
     # account. This is NOT a simulationSettings field — contact Helio Additive
     # to request it. Without this account setting, your override values may
     # have no visible impact on the exported thermal history.
-    sim_settings = compute_simulation_settings(chamber_temp=35, bed_temp=60)
+    #
+    # No chamber temperature is set: Helio uses the value in the file, or estimates
+    # it from the bed temperature. You can pass chamber_temp for printers without a
+    # heated chamber. For other printers, set it in the filament profile and slice again.
+    sim_settings = compute_simulation_settings()
     opt_settings = build_optimization_settings(
         print_priority="QUALITY",
         min_velocity_mm=20,

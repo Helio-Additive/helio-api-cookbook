@@ -18,7 +18,7 @@ python workflows/fdm_slicers/bambu_studio/optimize_with_bounds/run.py <gcode_fil
    - Velocity range: 20-300 mm/s
    - Print priority: QUALITY
    - Layers: 2 to last
-   - Temperature: 35C chamber, 60C bed
+   - Chamber temperature: from the file, or estimated from the bed temperature
 4. Polls until complete, displays quality improvement metrics
 5. Downloads the optimized G-code
 
@@ -27,3 +27,7 @@ python workflows/fdm_slicers/bambu_studio/optimize_with_bounds/run.py <gcode_fil
 Edit `run.py` to change the velocity bounds, temperature settings, print
 priority, or layer range. See `helio_api.build_optimization_settings()` for
 all available parameters.
+
+You can pass `chamber_temp` to `compute_simulation_settings()` only for printers
+without a heated chamber. If the printer heats its chamber, the optimization is
+refused: set the chamber temperature in the filament profile and slice again.

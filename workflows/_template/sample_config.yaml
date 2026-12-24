@@ -11,7 +11,7 @@ material_id: ""
 gcode_file: ""
 
 # Optional: simulation/optimization settings
-# chamber_temp: 35
+# chamber_temp: 35                  # optimizations: only for printers without a heated chamber
 # bed_temp: 60
 # min_velocity_mm: 20
 # max_velocity_mm: 300

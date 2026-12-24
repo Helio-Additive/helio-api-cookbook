@@ -17,7 +17,18 @@ from helio_api.client import (
     generate_timestamped_name,
     print_progress_bar,
 )
-from helio_api.queries import MUTATION_CREATE_OPTIMIZATION, QUERY_POLL_OPTIMIZATION
+from helio_api.queries import (
+    MUTATION_CREATE_OPTIMIZATION,
+    QUERY_GCODE_PRINTER,
+    QUERY_POLL_OPTIMIZATION,
+)
+
+HEATED_CHAMBER_ADVICE = (
+    "This printer heats its chamber, so an optimization does not accept a chamber "
+    "temperature. Set the chamber temperature in the filament profile and slice again."
+)
+
+_CHAMBER_SETTINGS = ("roomTemperature", "airTemperatureAboveBuildPlate", "stabilizedAirTemperature")
 
 
 def convert_speed_mm_to_m(mm_per_s: float) -> float:
@@ -89,6 +100,19 @@ def build_optimization_settings(
     return settings
 
 
+def has_heated_chamber(client: HelioClient, gcode_id: str) -> bool | None:
+    """Check if the printer of a registered G-code heats its chamber.
+
+    Returns:
+        The printer's ``heatedChamber`` value, or ``None`` if it is unknown.
+    """
+    data, errors, trace_id = client.query(QUERY_GCODE_PRINTER, {"id": gcode_id})
+    if errors:
+        print(f"  Could not check for a heated chamber: {errors}")
+    gcode = (data or {}).get("gcodeV2") or {}
+    return (gcode.get("printer") or {}).get("heatedChamber")
+
+
 def create_optimization(
     client: HelioClient,
     gcode_id: str,
@@ -96,6 +120,10 @@ def create_optimization(
     opt_settings: dict | None = None,
 ) -> str:
     """Create an optimization via the API.
+
+    A chamber or environment temperature is accepted only for printers without a
+    heated chamber. Without one, Helio uses the value in the file, or estimates
+    it from the bed temperature.
 
     Args:
         client: Helio API client.
@@ -107,8 +135,13 @@ def create_optimization(
         The optimization ID.
 
     Raises:
+        ValueError: If a chamber temperature is set for a printer that heats its chamber.
         RuntimeError: On API error.
     """
+    sets_chamber = any((sim_settings or {}).get(k) is not None for k in _CHAMBER_SETTINGS)
+    if sets_chamber and has_heated_chamber(client, gcode_id):
+        raise ValueError(HEATED_CHAMBER_ADVICE)
+
     name = generate_timestamped_name()
 
     input_data: dict = {

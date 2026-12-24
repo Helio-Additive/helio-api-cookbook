@@ -19,7 +19,8 @@ patterns in `bambu_studio/` are generally portable:
   Use `python examples/interactive_cli.py` (options 1 and 2) to browse available IDs.
 - **G-code upload** works with any standard `.gcode` file.
 - **Temperature settings** may differ between slicers; adjust chamber/bed temp
-  overrides as needed.
+  overrides as needed. For optimizations on printers with a heated chamber, set the
+  chamber temperature in the filament profile and slice again instead.
 
 Slicer-specific behavior (like default temperature extraction) is handled by
 the Helio API server, not by these workflow scripts.

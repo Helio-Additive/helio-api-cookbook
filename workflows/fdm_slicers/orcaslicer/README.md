@@ -19,4 +19,5 @@ with standard G-code from any FDM slicer.
 - OrcaSlicer may produce slightly different G-code comments/metadata, but the
   Helio API parses standard G-code commands regardless of slicer.
 - Temperature defaults may vary; use the optional chamber/bed temp overrides
-  if auto-detection produces unexpected results.
+  if auto-detection produces unexpected results. For optimizations on printers with
+  a heated chamber, set the chamber temperature in the filament profile and slice again instead.
