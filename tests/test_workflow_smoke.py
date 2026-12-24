@@ -186,6 +186,6 @@ def test_cli_skips_chamber_prompt_when_refused(cli, monkeypatch, capsys):
 
     prompts = []
     monkeypatch.setattr("builtins.input", lambda p: prompts.append(p) or "60")
-    assert module._prompt_temperatures(ask_chamber=False) == (None, 60.0)
-    assert len(prompts) == 1 and "Bed" in prompts[0]
+    assert module._prompt_temperatures(ask=False) == (None, None)
+    assert prompts == []
     assert "slice again" in capsys.readouterr().out

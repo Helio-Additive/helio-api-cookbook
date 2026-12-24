@@ -161,7 +161,7 @@ def format_temp_display(value):
 # =============================================================================
 
 
-def _prompt_temperatures(ask_chamber=True):
+def _prompt_temperatures(ask=True):
     """Prompt for optional chamber and bed temperature overrides.
 
     These are optional -- if skipped, Helio will auto-calculate temperature
@@ -170,15 +170,14 @@ def _prompt_temperatures(ask_chamber=True):
     Returns:
         (chamber_temp, bed_temp) tuple. Either may be None if skipped.
     """
+    if not ask:
+        print(f"\n  {HEATED_CHAMBER_ADVICE}")
+        return None, None
     print("\n  Temperature overrides (optional):")
     print("  If skipped, Helio will auto-calculate from the G-code.\n")
-    chamber_temp = None
-    if ask_chamber:
-        chamber_temp = input_optional_float(
-            "Chamber temp override in C, auto-calculated if skipped"
-        )
-    else:
-        print(f"  {HEATED_CHAMBER_ADVICE}\n")
+    chamber_temp = input_optional_float(
+        "Chamber temp override in C, auto-calculated if skipped"
+    )
     bed_temp = input_optional_float(
         "Bed temp override in C, auto-calculated if skipped"
     )
@@ -397,7 +396,7 @@ def _execute_optimization(client, gcode_id, material_id, file_path):
     )
 
     chamber_temp, bed_temp = _prompt_temperatures(
-        ask_chamber=not has_heated_chamber(client, gcode_id)
+        ask=not has_heated_chamber(client, gcode_id)
     )
     dp_per_elem, len_mult = _prompt_thermal_history_resolution()
 
